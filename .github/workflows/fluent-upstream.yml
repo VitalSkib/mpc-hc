@@ -3,7 +3,7 @@ on:
   push:
     branches: [develop]
   schedule:
-    - cron: '23 */6 * * *'
+    - cron: '29 */6 * * *'
   workflow_dispatch:
     inputs:
       channel:
