@@ -440,7 +440,7 @@ BOOL CNativePlaylistPopup::PreTranslateMessage(MSG* message)
     return __super::PreTranslateMessage(message);
 }
 
-void CNativePlaylistPopup::OnDropFiles(CAtlList<CStringW>& files, DROPEFFECT effect)
+void CNativePlaylistPopup::OnDropFiles(std::list<CStringW>& files, DROPEFFECT effect)
 {
     if (m_bar) static_cast<CDropClient*>(m_bar)->OnDropFiles(files, effect);
 }

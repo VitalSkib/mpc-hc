@@ -39,7 +39,7 @@ CChildView::CChildView(CMainFrame* pMainFrame)
 {
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
     m_nativeHeader.customIcon = [this](Gdiplus::Graphics& graphics, const CRect& rect, LPCWSTR name, bool hot) {
-        return m_pMainFrame->m_wndToolBar.DrawThemeIcon(graphics, rect, name, hot);
+        return m_pMainFrame->ToolBar().DrawThemeIcon(graphics, rect, name, hot);
     };
     m_nativeHeader.titleTarget = nullptr; // The visible header owns title hover and mouse input.
     m_nativeHeader.semiboldTitle = AfxGetApp()->GetProfileInt(L"Settings", L"FluentTitleSemibold", 1) != 0;
@@ -71,20 +71,20 @@ CChildView::CChildView(CMainFrame* pMainFrame)
         UpdateFluentControls();
     };
     m_fluentProbe.invokeButton = [this](UINT id, const CRect& anchor, bool right) {
-        m_pMainFrame->m_wndToolBar.InvokeOverlayButton(id, anchor, right);
+        m_pMainFrame->ToolBar().InvokeOverlayButton(id, anchor, right);
     };
     m_fluentProbe.volumeActive = [this]() {
-        auto& volume = m_pMainFrame->m_wndToolBar.m_volctrl;
+        auto& volume = m_pMainFrame->ToolBar().m_volctrl;
         return volume.OverlayDragging() && ::GetCapture() == volume.GetSafeHwnd();
     };
     m_fluentProbe.volumeMouse = [this](UINT message, WPARAM flags, double fraction) {
-        const bool dragging = m_pMainFrame->m_wndToolBar.m_volctrl.ForwardOverlayMouse(message, flags, fraction);
+        const bool dragging = m_pMainFrame->ToolBar().m_volctrl.ForwardOverlayMouse(message, flags, fraction);
         UpdateFluentControls();
         return dragging;
     };
-    m_fluentProbe.seekActive = [this]() { return m_pMainFrame->m_wndSeekBar.DraggingThumb(); };
+    m_fluentProbe.seekActive = [this]() { return m_pMainFrame->SeekBar().DraggingThumb(); };
     m_fluentProbe.seekMouse = [this](UINT message, WPARAM flags, double fraction) {
-        return m_pMainFrame->m_wndSeekBar.ForwardOverlayMouse(message, flags, fraction);
+        return m_pMainFrame->SeekBar().ForwardOverlayMouse(message, flags, fraction);
     };
 #endif
     GetEventd().Connect(m_eventc, {
@@ -105,14 +105,14 @@ void CChildView::TraceGeometry(const char* tag)
 {
     GeometryDiagnostics::Record(tag, m_hWnd);
     GeometryDiagnostics::Record("ui.video-target", m_pMainFrame->m_pVideoWnd ? m_pMainFrame->m_pVideoWnd->GetSafeHwnd() : nullptr);
-    GeometryDiagnostics::Record("ui.toolbar", m_pMainFrame->m_wndToolBar.GetSafeHwnd());
-    GeometryDiagnostics::Record("ui.seekbar", m_pMainFrame->m_wndSeekBar.GetSafeHwnd());
+    GeometryDiagnostics::Record("ui.toolbar", m_pMainFrame->ToolBar().GetSafeHwnd());
+    GeometryDiagnostics::Record("ui.seekbar", m_pMainFrame->SeekBar().GetSafeHwnd());
     GeometryDiagnostics::Record("ui.info", m_pMainFrame->m_wndInfoBar.GetSafeHwnd());
     GeometryDiagnostics::Record("ui.stats", m_pMainFrame->m_wndStatsBar.GetSafeHwnd());
     GeometryDiagnostics::Record("ui.status", m_pMainFrame->m_wndStatusBar.GetSafeHwnd());
-    GeometryDiagnostics::Record("ui.playlist", m_pMainFrame->m_wndPlaylistBar.GetSafeHwnd());
-    if (m_pMainFrame->m_wndPlaylistBar.GetSafeHwnd())
-        GeometryDiagnostics::Record("ui.playlist-dock", ::GetParent(m_pMainFrame->m_wndPlaylistBar.m_hWnd));
+    GeometryDiagnostics::Record("ui.playlist", m_pMainFrame->PlaylistBar().GetSafeHwnd());
+    if (m_pMainFrame->PlaylistBar().GetSafeHwnd())
+        GeometryDiagnostics::Record("ui.playlist-dock", ::GetParent(m_pMainFrame->PlaylistBar().m_hWnd));
 }
 #endif
 
@@ -161,13 +161,13 @@ BOOL CChildView::PreTranslateMessage(MSG* pMsg)
 #ifdef MPC_EXPERIMENTAL_NATIVE_SEEKBAR
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
     if (pMsg->message == WM_MOUSEMOVE || pMsg->message == WM_MOUSELEAVE)
-        m_pMainFrame->m_wndPlaylistBar.UpdateNativeHover();
-    if (m_pMainFrame->m_wndPlaylistBar.RouteNativePresentationInput(pMsg)) return TRUE;
+        m_pMainFrame->PlaylistBar().UpdateNativeHover();
+    if (m_pMainFrame->PlaylistBar().RouteNativePresentationInput(pMsg)) return TRUE;
 #endif
-    if (m_pMainFrame->m_wndToolBar.RouteTransparentButtonInput(pMsg)) return TRUE;
+    if (m_pMainFrame->ToolBar().RouteTransparentButtonInput(pMsg)) return TRUE;
     // Keyed toolbar pixels can route movement to the video beneath them.
     // Recognize the complete native mute-button rectangle, not just its ink.
-    if (pMsg->message == WM_MOUSEMOVE) m_pMainFrame->m_wndToolBar.UpdateVolumeFlyout(true);
+    if (pMsg->message == WM_MOUSEMOVE) m_pMainFrame->ToolBar().UpdateVolumeFlyout(true);
 #endif
 #ifdef MPC_EXPERIMENTAL_ALPHA_OVERLAY
     UpdateFluentControls();
@@ -217,13 +217,13 @@ int CChildView::NativeHeaderBottom() const
 bool CChildView::EnsureNativeChromeHosts()
 {
     if (m_chromeHosted) return true;
-    if (!GetSafeHwnd() || !m_pMainFrame->m_wndSeekBar.GetSafeHwnd()
-            || !m_pMainFrame->m_wndToolBar.GetSafeHwnd()
-            || m_pMainFrame->m_controls.m_toolbars.size() != 5
+    if (!GetSafeHwnd() || !m_pMainFrame->SeekBar().GetSafeHwnd()
+            || !m_pMainFrame->ToolBar().GetSafeHwnd()
+            || m_pMainFrame->Controls().m_toolbars.size() != 5
             || m_pMainFrame->HasDedicatedFSVideoWindow()) return false;
     if (!m_topChromeHost.Ensure(this, m_pMainFrame, true)
             || !m_bottomChromeHost.Ensure(this, m_pMainFrame, false)) return false;
-    for (const auto& entry : m_pMainFrame->m_controls.m_toolbars) {
+    for (const auto& entry : m_pMainFrame->Controls().m_toolbars) {
         const bool nativePaint = entry.first != CMainFrameControls::Toolbar::SEEKBAR
             && entry.first != CMainFrameControls::Toolbar::CONTROLS;
         if (!m_bottomChromeHost.Adopt(*entry.second, m_pMainFrame, nativePaint)) {
@@ -240,7 +240,7 @@ bool CChildView::EnsureNativeChromeHosts()
 
 void CChildView::UpdateProgrammeCaption()
 {
-    if (m_pMainFrame->m_wndPlaylistBar.UpdateProgrammeCaption()) UpdateNativeDecoration();
+    if (m_pMainFrame->PlaylistBar().UpdateProgrammeCaption()) UpdateNativeDecoration();
 }
 
 void CChildView::UpdateNativeDecoration()
@@ -258,29 +258,29 @@ void CChildView::UpdateNativeDecoration()
             m_topChromeHost.Present(false, animate);
             m_bottomChromeHost.Present(false, animate);
         } else { m_nativeHeader.Hide(); m_nativeBackdrop.Hide(); }
-        if (m_pMainFrame->m_wndPlaylistBar.UsesNativePopup())
-            m_pMainFrame->m_wndPlaylistBar.RefreshNativePopup(CRect(0, 0, 0, 0), false, 96, false);
+        if (m_pMainFrame->PlaylistBar().UsesNativePopup())
+            m_pMainFrame->PlaylistBar().RefreshNativePopup(CRect(0, 0, 0, 0), false, 96, false);
         return;
     }
     // Mount before the first artwork allocation, not after its first paint.
     // During frame construction native bars may not exist yet; wait for them.
     if (!m_chromeHosted && !m_pMainFrame->HasDedicatedFSVideoWindow()) {
-        if (!m_pMainFrame->m_wndSeekBar.GetSafeHwnd()
-                || !m_pMainFrame->m_wndToolBar.GetSafeHwnd()) return;
+        if (!m_pMainFrame->SeekBar().GetSafeHwnd()
+                || !m_pMainFrame->ToolBar().GetSafeHwnd()) return;
         EnsureNativeChromeHosts();
     }
     CRect view; GetClientRect(view);
     timing.Bounds(view.Width(),view.Height());
-    const unsigned height = m_pMainFrame->m_controls.GetVisibleToolbarsHeight();
+    const unsigned height = m_pMainFrame->Controls().GetVisibleToolbarsHeight();
     const bool mediaLoaded = m_pMainFrame->GetLoadState() == MLS::LOADED;
-    const bool videoLoaded = mediaLoaded && !m_pMainFrame->m_fAudioOnly;
+    const bool videoLoaded = mediaLoaded && !m_pMainFrame->IsAudioOnly();
     const bool available = !m_bSwitchingFullscreen && IsWindowVisible()
         && !m_pMainFrame->IsIconic() && !m_pMainFrame->HasDedicatedFSVideoWindow();
-    const bool nativeVisible = m_pMainFrame->m_controls.ToolbarsCoverVideo() && height > 0;
+    const bool nativeVisible = m_pMainFrame->Controls().ToolbarsCoverVideo() && height > 0;
     if (!available || view.IsRectEmpty()) {
-        m_pMainFrame->m_wndPlaylistBar.PrepareNativePresentation(false);
-        if (m_pMainFrame->m_wndPlaylistBar.UsesNativePopup())
-            m_pMainFrame->m_wndPlaylistBar.RefreshNativePopup(CRect(0, 0, 0, 0), false, 96);
+        m_pMainFrame->PlaylistBar().PrepareNativePresentation(false);
+        if (m_pMainFrame->PlaylistBar().UsesNativePopup())
+            m_pMainFrame->PlaylistBar().RefreshNativePopup(CRect(0, 0, 0, 0), false, 96);
         if (m_chromeHosted) {
             m_topChromeHost.Present(false, false); m_bottomChromeHost.Present(false, false);
         }
@@ -290,26 +290,26 @@ void CChildView::UpdateNativeDecoration()
     CString captionTip;
     CPlaylistItem captionItem;
     CString displayTitle, displayTip;
-    if (m_pMainFrame->m_wndPlaylistBar.GetCur(captionItem)
-            && m_pMainFrame->m_wndPlaylistBar.GetDisplayCaption(captionItem, displayTitle, displayTip)) {
+    if (m_pMainFrame->PlaylistBar().GetCur(captionItem)
+            && m_pMainFrame->PlaylistBar().GetDisplayCaption(captionItem, displayTitle, displayTip)) {
         if (!displayTitle.IsEmpty()) title = displayTitle;
         captionTip = displayTip;
     }
     const int dpi = m_pMainFrame->m_dpi.ScaleY(96);
     CRect bottom(view); bottom.top = std::max(view.top, view.bottom - int(height));
     const bool bottomVisible = nativeVisible && (videoLoaded || m_pMainFrame->IsStatusBarForcedForMessage());
-    auto& playlist = m_pMainFrame->m_wndPlaylistBar;
+    auto& playlist = m_pMainFrame->PlaylistBar();
     CRect playlistArea(0, 0, 0, 0);
     const bool playlistVisible = playlist.GetSafeHwnd() && playlist.IsWindowVisible() && !playlist.IsFloating();
     // The view owns the actual screen band, including native docking borders.
     // Reserve the selected footer height even while its controls are hidden.
     CRect playlistBand(view);
     playlistBand.top = std::min(view.bottom, LONG(view.top + m_pMainFrame->m_dpi.ScaleY(40)));
-    const unsigned footerHeight = std::max(height, m_pMainFrame->m_controls.GetToolbarsHeight());
+    const unsigned footerHeight = std::max(height, m_pMainFrame->Controls().GetToolbarsHeight());
     playlistBand.bottom = std::max(playlistBand.top, LONG(view.bottom - int(footerHeight)));
     ClientToScreen(playlistBand);
     const bool playlistTransparent = playlist.PrepareNativePresentation(!playlist.UsesNativePopup() && videoLoaded && AppIsThemeLoaded()
-        && !playlist.IsFloating() && m_pMainFrame->m_controls.ToolbarsCoverVideo(), playlistBand);
+        && !playlist.IsFloating() && m_pMainFrame->Controls().ToolbarsCoverVideo(), playlistBand);
     if (playlistVisible) {
         if (playlistTransparent) playlistArea = playlist.GetNativePresentationRect();
         else playlist.GetParent()->GetWindowRect(playlistArea);
@@ -334,7 +334,7 @@ void CChildView::UpdateNativeDecoration()
         BOOL systemMotion = TRUE; SystemParametersInfo(SPI_GETCLIENTAREAANIMATION, 0, &systemMotion, 0);
         const bool animate = mediaLoaded && systemMotion
             && AfxGetApp()->GetProfileInt(L"Settings", L"FluentChromeAnimation", 1) != 0;
-        auto& controls = m_pMainFrame->m_controls;
+        auto& controls = m_pMainFrame->Controls();
         std::vector<std::pair<CControlBar*, int>> rows;
         int totalHeight = 0;
         for (const auto& entry : controls.m_toolbars) {
@@ -356,7 +356,7 @@ void CChildView::UpdateNativeDecoration()
             CRect before; row.first->GetWindowRect(before); row.first->GetParent()->ScreenToClient(before);
             if (before != rect) row.first->SetWindowPos(nullptr, rect.left, rect.top, rect.Width(), rect.Height(),
                 SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOCOPYBITS);
-            if (row.first != &m_pMainFrame->m_wndSeekBar && row.first != &m_pMainFrame->m_wndToolBar)
+            if (row.first != &m_pMainFrame->SeekBar() && row.first != &m_pMainFrame->ToolBar())
                 m_nativeBackdrop.separators.push_back(rowTop);
             rowTop += row.second;
         }
@@ -364,7 +364,7 @@ void CChildView::UpdateNativeDecoration()
         // viewport is still hidden/clipped. Showing it must not reuse an image
         // rendered at the previous fullscreen width.
         { NativeResizeTiming::Scope phase(NativeResizeTiming::Toolbar);
-        m_pMainFrame->m_wndToolBar.PrepareNativePresentation();
+        m_pMainFrame->ToolBar().PrepareNativePresentation();
         }
         const CRect footerClient(0, 0, footer.Width(), footer.Height());
         m_nativeBackdrop.shadedAreas = {footerClient}; m_nativeBackdrop.headerExclusion.SetRectEmpty();
@@ -398,7 +398,7 @@ void CChildView::UpdateNativeDecoration()
         // Fill the stable band between caption and full footer, even while
         // those controls are hidden. Position adds the same 12-DIP margins.
         CRect flyoutBand(playlistBand);
-        playlist.nativePopupActivity = [this]() { m_pMainFrame->m_controls.UpdateToolbarsVisibility(); };
+        playlist.nativePopupActivity = [this]() { m_pMainFrame->Controls().UpdateToolbarsVisibility(); };
         playlist.RefreshNativePopup(flyoutBand, mediaLoaded, dpi, nativeVisible);
     }
 }
@@ -407,8 +407,8 @@ void CChildView::UpdateNativeDecoration()
 #ifdef MPC_EXPERIMENTAL_ALPHA_OVERLAY
 void CChildView::UpdateFluentControls()
 {
-    if (m_updatingFluent || !GetSafeHwnd() || !m_pMainFrame->m_wndToolBar.GetSafeHwnd()
-            || !m_pMainFrame->m_wndSeekBar.GetSafeHwnd()) return;
+    if (m_updatingFluent || !GetSafeHwnd() || !m_pMainFrame->ToolBar().GetSafeHwnd()
+            || !m_pMainFrame->SeekBar().GetSafeHwnd()) return;
     m_updatingFluent = true;
     struct ResetFlag { bool& flag; ~ResetFlag() { flag = false; } } reset{m_updatingFluent};
     if (!m_pMainFrame->m_OSD.overlayMessage) {
@@ -416,9 +416,9 @@ void CChildView::UpdateFluentControls()
             return m_fluentProbe.ShowFeedback(this, message, duration);
         };
     }
-    auto& nativeToolbar = m_pMainFrame->m_wndToolBar;
+    auto& nativeToolbar = m_pMainFrame->ToolBar();
     auto& toolbar = nativeToolbar.GetToolBarCtrl();
-    auto& seekbar = m_pMainFrame->m_wndSeekBar;
+    auto& seekbar = m_pMainFrame->SeekBar();
     // Keep hidden native input geometry usable without allowing it to cover video.
     CRect viewRect; GetClientRect(viewRect);
     for (CWnd* backend : {static_cast<CWnd*>(&nativeToolbar), static_cast<CWnd*>(&seekbar)}) {
@@ -427,8 +427,8 @@ void CChildView::UpdateFluentControls()
             backend->SetWindowPos(nullptr, 0, 0, viewRect.Width(), std::max(32, rect.Height()), SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
     }
     nativeToolbar.UpdateOverlayCommandState();
-    const bool toolbarSelected = m_pMainFrame->m_controls.ControlChecked(CMainFrameControls::Toolbar::CONTROLS);
-    const bool seekSelected = m_pMainFrame->m_controls.ControlChecked(CMainFrameControls::Toolbar::SEEKBAR);
+    const bool toolbarSelected = m_pMainFrame->Controls().ControlChecked(CMainFrameControls::Toolbar::CONTROLS);
+    const bool seekSelected = m_pMainFrame->Controls().ControlChecked(CMainFrameControls::Toolbar::SEEKBAR);
     std::vector<CFluentOverlayProbe::Button> buttons;
     if (toolbarSelected) {
         for (int i = 0; i < toolbar.GetButtonCount(); ++i) {
@@ -470,11 +470,11 @@ bool CChildView::RouteFluentInput(const MSG& message)
     if (message.message < WM_MOUSEFIRST || message.message > WM_MOUSELAST) return false;
     // Include movement over the original toolbar: leaving video is still a leave.
     UpdateFluentControls();
-    const HWND seekbar = m_pMainFrame->m_wndSeekBar.GetSafeHwnd();
-    const HWND volume = m_pMainFrame->m_wndToolBar.m_volctrl.GetSafeHwnd();
+    const HWND seekbar = m_pMainFrame->SeekBar().GetSafeHwnd();
+    const HWND volume = m_pMainFrame->ToolBar().m_volctrl.GetSafeHwnd();
     if (message.hwnd != m_hWnd && !::IsChild(m_hWnd, message.hwnd)
-            && !(message.hwnd == seekbar && m_pMainFrame->m_wndSeekBar.DraggingThumb())
-            && !(message.hwnd == volume && m_pMainFrame->m_wndToolBar.m_volctrl.OverlayDragging())) return false;
+            && !(message.hwnd == seekbar && m_pMainFrame->SeekBar().DraggingThumb())
+            && !(message.hwnd == volume && m_pMainFrame->ToolBar().m_volctrl.OverlayDragging())) return false;
     m_fluentProbe.Activity(message);
     UpdateFluentControls();
     return m_fluentProbe.RouteInput(message);
@@ -523,30 +523,30 @@ void CChildView::OnWindowPosChanging(WINDOWPOS* position)
     const RECT requested = {position->x, position->y,
         position->x + position->cx, position->y + position->cy};
 #endif
-    if (m_pMainFrame->m_nativeVideoLayout && !(position->flags & SWP_NOSIZE)) {
+    if (m_pMainFrame->NativeVideoLayout() && !(position->flags & SWP_NOSIZE)) {
         unsigned top = 0, left = 0, right = 0, bottom = 0;
         unsigned toolbarHeight = 0;
         unsigned hostedOverlap = 0;
         if (!m_pMainFrame->HasDedicatedFSVideoWindow()
-                && m_pMainFrame->m_controls.ToolbarsCoverVideo()) {
-            toolbarHeight = m_pMainFrame->m_controls.GetVisibleToolbarsHeight();
+                && m_pMainFrame->Controls().ToolbarsCoverVideo()) {
+            toolbarHeight = m_pMainFrame->Controls().GetVisibleToolbarsHeight();
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
             // Hosted bars are no longer direct frame children and therefore
             // consume no native client layout space that the view must cover.
             if (m_chromeHosted) {
-                hostedOverlap = std::min(toolbarHeight, m_pMainFrame->m_controls.GetVisibleHostedToolbarsHeight());
+                hostedOverlap = std::min(toolbarHeight, m_pMainFrame->Controls().GetVisibleHostedToolbarsHeight());
                 toolbarHeight -= hostedOverlap;
             }
 #endif
             bottom = toolbarHeight;
-            const auto& playlist = m_pMainFrame->m_wndPlaylistBar;
+            const auto& playlist = m_pMainFrame->PlaylistBar();
             const bool playlistVisible = playlist.GetSafeHwnd() && playlist.IsWindowVisible()
                 && !playlist.IsFloating() && m_pMainFrame->GetLoadState() == MLS::LOADED;
-            if (m_pMainFrame->m_controls.PanelsCoverVideo() || playlistVisible) {
-                m_pMainFrame->m_controls.GetVisibleDockZones(top, left, right, bottom);
+            if (m_pMainFrame->Controls().PanelsCoverVideo() || playlistVisible) {
+                m_pMainFrame->Controls().GetVisibleDockZones(top, left, right, bottom);
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
                 if (m_chromeHosted) bottom -= std::min(bottom,
-                    m_pMainFrame->m_controls.GetVisibleHostedToolbarsHeight());
+                    m_pMainFrame->Controls().GetVisibleHostedToolbarsHeight());
 #endif
             }
         }
@@ -557,8 +557,7 @@ void CChildView::OnWindowPosChanging(WINDOWPOS* position)
         position->cx += left + right; position->cy += top + bottom;
         // Both already-covered areas count for video/aspect calculations:
         // hosted controls are inside the view; other bars use the extension.
-        m_pMainFrame->m_nativeToolbarOverlapHeight = toolbarHeight + hostedOverlap;
-        m_pMainFrame->m_nativeDockOverlap = CRect(left, top, right, bottom + hostedOverlap);
+        m_pMainFrame->SetNativeVideoLayoutOverlap(toolbarHeight + hostedOverlap, CRect(left, top, right, bottom + hostedOverlap));
         if (left || top) position->flags &= ~SWP_NOMOVE;
         if (left || top || right || bottom) {
             position->hwndInsertAfter = HWND_BOTTOM;
@@ -573,7 +572,7 @@ void CChildView::OnWindowPosChanging(WINDOWPOS* position)
     if (!(position->flags & SWP_NOSIZE)) {
         const RECT applied = {position->x, position->y,
             position->x + position->cx, position->y + position->cy};
-        GeometryDiagnostics::Record(m_pMainFrame->m_nativeVideoLayout
+        GeometryDiagnostics::Record(m_pMainFrame->NativeVideoLayout()
             ? "layout.pane" : "window.pane", m_hWnd, &requested, &applied);
     }
 #endif
@@ -593,7 +592,7 @@ void CChildView::OnSize(UINT nType, int cx, int cy)
     if (m_pMainFrame->m_OSD.GetOSDType() == OSD_TYPE_BITMAP && m_pMainFrame->m_pVideoWnd == this) {
         m_pMainFrame->m_OSD.OnSize(nType, cx, cy);
     }
-    m_pMainFrame->UpdateThumbnailClip();
+    m_pMainFrame->m_api.UpdateThumbnailClip();
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
     UpdateNativeDecoration();
 #endif

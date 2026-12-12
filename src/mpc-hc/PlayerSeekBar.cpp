@@ -175,7 +175,7 @@ CSize CPlayerSeekBar::CalcFixedLayout(BOOL bStretch, BOOL bHorz)
     } else {
         ret.cy = m_pMainFrame->m_dpi.ScaleY(20);
     }
-    if (!m_pMainFrame->m_controls.ControlChecked(CMainFrameControls::Toolbar::CONTROLS)) {
+    if (!m_pMainFrame->Controls().ControlChecked(CMainFrameControls::Toolbar::CONTROLS)) {
         ret.cy += ADD_TO_BOTTOM_WITHOUT_CONTROLBAR;
     }
 #endif
@@ -262,8 +262,8 @@ void CPlayerSeekBar::SyncThumbToVideo(REFERENCE_TIME rtPos, REFERENCE_TIME rtPos
             bSetTaskbar = true;
             InvalidateRect(newThumbRect | m_lastThumbRect);
         }
-        if (bSetTaskbar && AfxGetAppSettings().bUseEnhancedTaskBar && m_pMainFrame->m_pTaskbarList) {
-            VERIFY(S_OK == m_pMainFrame->m_pTaskbarList->SetProgressValue(m_pMainFrame->m_hWnd, std::max(m_rtPos, 1ll), m_rtStop));
+        if (bSetTaskbar && AfxGetAppSettings().bUseEnhancedTaskBar && m_pMainFrame->m_api.m_pTaskbarList) {
+            VERIFY(S_OK == m_pMainFrame->m_api.m_pTaskbarList->SetProgressValue(m_pMainFrame->m_hWnd, std::max(m_rtPos, 1ll), m_rtStop));
         }
     }
 }
@@ -322,7 +322,7 @@ CRect CPlayerSeekBar::GetBaseRect() const
     CRect r;
     GetClientRect(&r);
     r.top += 1;
-    if (m_pMainFrame->m_controls.ControlChecked(CMainFrameControls::Toolbar::CONTROLS)) {
+    if (m_pMainFrame->Controls().ControlChecked(CMainFrameControls::Toolbar::CONTROLS)) {
         r.bottom += ADD_TO_BOTTOM_WITHOUT_CONTROLBAR;
     }
 
@@ -397,7 +397,7 @@ bool CPlayerSeekBar::SplitTimeSections() const
     // Presentation only: both values are supplied by the native status timer.
     return !m_alphaPresentationFailed && TimeSectionVisible()
         && m_timeText.Find(_T(" / ")) >= 0
-        && m_pMainFrame->m_controls.ToolbarsCoverVideo()
+        && m_pMainFrame->Controls().ToolbarsCoverVideo()
         && !m_pMainFrame->HasDedicatedFSVideoWindow()
         && GetBaseRect().Width() > m_leftTimeWidth + m_rightTimeWidth
             + m_pMainFrame->m_dpi.ScaleX(96);
@@ -523,7 +523,7 @@ bool CPlayerSeekBar::ShowTimeOnSeekBar() const
         case TIME_ON_SEEKBAR_ALWAYS:
             return true;
         case TIME_ON_SEEKBAR_WHEN_STATUSBAR_HIDDEN:
-            return !m_pMainFrame->m_controls.ControlChecked(CMainFrameControls::Toolbar::STATUS);
+            return !m_pMainFrame->Controls().ControlChecked(CMainFrameControls::Toolbar::STATUS);
         default:
             return false;
     }
@@ -654,7 +654,7 @@ void CPlayerSeekBar::UpdateTime()
 
     CString newText;
     if (ShowTimeOnSeekBar()) {
-        newText = m_pMainFrame->m_wndStatusBar.GetStatusTimer();
+        newText = m_pMainFrame->StatusBar().GetStatusTimer();
     }
     const bool textChanged = (newText != m_timeText);
 
@@ -672,7 +672,7 @@ void CPlayerSeekBar::UpdateTime()
         const int separator = newText.Find(_T(" / "));
         if (separator >= 0) {
             m_rightTimeText = newText.Mid(separator + 3);
-            const CString remaining = m_pMainFrame->m_wndStatusBar.GetRemainingTimer();
+            const CString remaining = m_pMainFrame->StatusBar().GetRemainingTimer();
             if (m_rightRemaining && !remaining.IsEmpty()) {
                 // Retain the native percentage suffix and all precision options.
                 const int suffix = m_rightTimeText.Find(_T(" ("));
@@ -1049,7 +1049,7 @@ void CPlayerSeekBar::OnPaint()
     // The disabled/empty seekbar uses the same presentation as loaded media.
     // Native duration/enabled state still decides whether a thumb is drawn.
     const bool alpha = !m_alphaPresentationFailed && AppIsThemeLoaded()
-        && m_pMainFrame->m_controls.ToolbarsCoverVideo()
+        && m_pMainFrame->Controls().ToolbarsCoverVideo()
         && !m_pMainFrame->HasDedicatedFSVideoWindow();
     if (alpha) {
         if (!(GetExStyle() & WS_EX_LAYERED)) ModifyStyleEx(0, WS_EX_LAYERED);
@@ -1425,7 +1425,7 @@ void CPlayerSeekBar::OnContextMenu(CWnd* pWnd, CPoint point)
             || (m_timeText.Find(_T(" / ")) >= 0 && GetTimeHitRect(true).PtInRect(clientPoint));
 #endif
         if (timeHit) {
-            m_pMainFrame->m_wndStatusBar.ShowTimerOptionsMenu(this, point);
+            m_pMainFrame->StatusBar().ShowTimerOptionsMenu(this, point);
             return;
         }
     }
@@ -1440,7 +1440,7 @@ void CPlayerSeekBar::OnLButtonDown(UINT nFlags, CPoint point)
             SetRightRemaining(!m_rightRemaining);
             if (m_rightRemaining && AfxGetAppSettings().fRemainingTime) {
                 // Move remaining time to the right through the native handler.
-                m_pMainFrame->m_wndStatusBar.ToggleTimerDisplay();
+                m_pMainFrame->StatusBar().ToggleTimerDisplay();
             } else {
                 UpdateTime();
             }
@@ -1449,7 +1449,7 @@ void CPlayerSeekBar::OnLButtonDown(UINT nFlags, CPoint point)
         }
         if (GetTimeHitRect(false).PtInRect(point)) {
             SetRightRemaining(false);
-            m_pMainFrame->m_wndStatusBar.ToggleTimerDisplay();
+            m_pMainFrame->StatusBar().ToggleTimerDisplay();
             UpdateTimeFieldTooltip(point);
             return;
         }
@@ -1575,7 +1575,7 @@ void CPlayerSeekBar::OnMouseMove(UINT nFlags, CPoint point)
         UpdateTooltip(point);
 
         if (m_bHasDuration && m_pMainFrame->CanPreviewUse()) {
-            const OAFilterState fs = m_pMainFrame->m_CachedFilterState;
+            const OAFilterState fs = m_pMainFrame->GetCachedFilterState();
             if (fs != -1 && GetSeekableRect().PtInRect(point)) {
                 UpdateToolTipPosition(point);
                 PreviewWindowShow(point);
@@ -1700,14 +1700,14 @@ void CPlayerSeekBar::PreviewWindowShow(CPoint point) {
 
 void CPlayerSeekBar::OnMButtonDown(UINT nFlags, CPoint point) {
     if (m_pMainFrame->m_wndPreView && ::IsWindow(m_pMainFrame->m_wndPreView)) {
-        if (m_pMainFrame->m_bUseSeekPreview) {
+        if (m_pMainFrame->IsSeekPreviewEnabled()) {
             if (m_pMainFrame->m_wndPreView.IsWindowVisible()) {
                 m_pMainFrame->PreviewWindowHide();
                 OnMouseMove(nFlags, point);
             }
-            m_pMainFrame->m_bUseSeekPreview = false;
+            m_pMainFrame->SetSeekPreviewEnabled(false);
         } else {
-            m_pMainFrame->m_bUseSeekPreview = (m_pMainFrame->m_pGB_preview != nullptr);
+            m_pMainFrame->SetSeekPreviewEnabled(m_pMainFrame->PreviewGraph().m_pGB != nullptr);
         }
     }
 }

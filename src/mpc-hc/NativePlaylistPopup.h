@@ -72,6 +72,6 @@ public:
     bool WantsReveal() const;
     void RequestOpen();
     void Refresh(const CRect& band, bool show, int dpi, bool controlsVisible);
-    void OnDropFiles(CAtlList<CStringW>& files, DROPEFFECT effect) override;
+    void OnDropFiles(std::list<CStringW>& files, DROPEFFECT effect) override;
     DROPEFFECT OnDropAccept(COleDataObject* data, DWORD keys, CPoint point) override;
 };
