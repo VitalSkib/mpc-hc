@@ -85,14 +85,14 @@ bool CMainFrameControls::ShowToolbars(UINT nCS)
     const auto visibleStyle = [](const CWnd& bar) {
         return bar.GetSafeHwnd() && (bar.GetStyle() & WS_VISIBLE);
     };
-    const bool emptyControlsVisible = empty && (visibleStyle(m_pMainFrame->m_wndSeekBar)
-        || visibleStyle(m_pMainFrame->m_wndToolBar));
+    const bool emptyControlsVisible = empty && (visibleStyle(m_pMainFrame->SeekBar())
+        || visibleStyle(m_pMainFrame->ToolBar()));
     if (nCS != st.nVisibleCS || emptyControlsVisible) {
 #else
     if (nCS != st.nVisibleCS) {
 #endif
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
-        const bool hosted = m_pMainFrame->m_wndView.EnsureNativeChromeHosts();
+        const bool hosted = m_pMainFrame->View().EnsureNativeChromeHosts();
         const UINT selected = GetEffectiveToolbarsSelection();
 #endif
         m_pMainFrame->m_pLastBar = nullptr;
@@ -212,8 +212,8 @@ bool CMainFrameControls::ControlChecked(Panel panel)
 {
     if (!PanelEnabled(panel)) return false;
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
-    if (panel == Panel::PLAYLIST && m_pMainFrame->m_wndPlaylistBar.UsesNativePopup())
-        return m_pMainFrame->m_wndPlaylistBar.NativePopupSelected();
+    if (panel == Panel::PLAYLIST && m_pMainFrame->PlaylistBar().UsesNativePopup())
+        return m_pMainFrame->PlaylistBar().NativePopupSelected();
 #endif
     auto pBar = m_panels[panel];
     return pBar->IsAutohidden() || pBar->IsWindowVisible();
@@ -233,8 +233,8 @@ void CMainFrameControls::ToggleControl(Panel panel)
 {
     if (!PanelEnabled(panel)) return;
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
-    if (panel == Panel::PLAYLIST && m_pMainFrame->m_wndPlaylistBar.UsesNativePopup()) {
-        m_pMainFrame->m_wndPlaylistBar.ToggleNativePopup();
+    if (panel == Panel::PLAYLIST && m_pMainFrame->PlaylistBar().UsesNativePopup()) {
+        m_pMainFrame->PlaylistBar().ToggleNativePopup();
         LockHideZone(DOCK_BOTTOM);
         ShowToolbarsSelection();
         UpdateToolbarsVisibility();
@@ -372,7 +372,7 @@ CSize CMainFrameControls::GetDockZonesMinSize(unsigned uSaneFallback)
 bool CMainFrameControls::PanelsCoverVideo() const
 {
     const auto& s = AfxGetAppSettings();
-    return m_pMainFrame->IsFullScreenMainFrame() && !m_pMainFrame->m_bIsMPCVRExclusiveMode ||
+    return m_pMainFrame->IsFullScreenMainFrame() && !m_pMainFrame->IsMPCVRExclusiveMode() ||
         (!m_pMainFrame->IsD3DFullScreenMode() && s.bHideWindowedControls && s.bHideFullscreenControls && s.bHideFullscreenDockedPanels &&
                                            s.eHideFullscreenControlsPolicy != CAppSettings::HideFullscreenControlsPolicy::SHOW_NEVER);
 }
@@ -385,12 +385,12 @@ bool CMainFrameControls::ToolbarsCoverVideo() const
     // Disabling Hide Windowed Controls must keep video beneath persistent bars.
     if (!m_pMainFrame->HasDedicatedFSVideoWindow()
             && !m_pMainFrame->IsD3DFullScreenMode()
-            && !m_pMainFrame->m_bIsMPCVRExclusiveMode) {
+            && !m_pMainFrame->IsMPCVRExclusiveMode()) {
         return true;
     }
 #endif
     const auto& s = AfxGetAppSettings();
-    return m_pMainFrame->IsFullScreenMainFrame() && !m_pMainFrame->m_bIsMPCVRExclusiveMode ||
+    return m_pMainFrame->IsFullScreenMainFrame() && !m_pMainFrame->IsMPCVRExclusiveMode() ||
         (!m_pMainFrame->IsD3DFullScreenMode() && s.bHideWindowedControls && s.bHideFullscreenControls &&
                                            s.eHideFullscreenControlsPolicy != CAppSettings::HideFullscreenControlsPolicy::SHOW_NEVER);
 }
@@ -491,10 +491,10 @@ void CMainFrameControls::UpdateToolbarsVisibility()
     bool bRecalcLayout = false;
 
     bool bExclSeekbar = false;
-    if (m_pMainFrame->IsFullScreenMainFrame() && (mls == MLS::LOADED) && m_pMainFrame->m_pMVRS) {
+    if (m_pMainFrame->IsFullScreenMainFrame() && (mls == MLS::LOADED) && m_pMainFrame->Graph().m_pMVRS) {
         BOOL bOptExcl = FALSE, bOptExclSeekbar = FALSE;
-        VERIFY(m_pMainFrame->m_pMVRS->SettingsGetBoolean(L"enableExclusive", &bOptExcl));
-        VERIFY(m_pMainFrame->m_pMVRS->SettingsGetBoolean(L"enableSeekbar", &bOptExclSeekbar));
+        VERIFY(m_pMainFrame->Graph().m_pMVRS->SettingsGetBoolean(L"enableExclusive", &bOptExcl));
+        VERIFY(m_pMainFrame->Graph().m_pMVRS->SettingsGetBoolean(L"enableSeekbar", &bOptExclSeekbar));
         bExclSeekbar = (bOptExcl && bOptExclSeekbar);
     } else if (m_bDelayShowNotLoaded && st.bLastHaveExclusiveSeekbar) {
         bExclSeekbar = true;
@@ -510,15 +510,14 @@ void CMainFrameControls::UpdateToolbarsVisibility()
         // hide completely
         mask.hide(maskAll);
     } else if (bCanAutoHide) {
-        if (m_pMainFrame->m_wndSeekBar.DraggingThumb() || m_pMainFrame->m_bTBDropdownActive
+        if (m_pMainFrame->SeekBar().DraggingThumb() || m_pMainFrame->IsToolBarDropdownActive()
 #ifdef MPC_EXPERIMENTAL_NATIVE_SEEKBAR
-                || m_pMainFrame->m_wndToolBar.VolumeFlyoutActive()
+                || m_pMainFrame->ToolBar().VolumeFlyoutActive()
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
-                || m_pMainFrame->m_wndPlaylistBar.NativePopupInputActive()
+                || m_pMainFrame->PlaylistBar().NativePopupInputActive()
 #endif
 #endif
-                ) {
-            // show bottom while dragging the seekbar thumb
+                ) {            // show bottom while dragging the seekbar thumb
             mask.show(DOCK_BOTTOM);
         } else {
             if (uTimeout == 0) {
@@ -577,8 +576,8 @@ void CMainFrameControls::UpdateToolbarsVisibility()
                     m_pMainFrame->GetClientRect(clientRect);
                     CRect exclSeekbarRect;
                     if (bExclSeekbar) {
-                        if (!m_pMainFrame->m_pMVRI
-                                || FAILED(m_pMainFrame->m_pMVRI->GetRect("seekbarRect", exclSeekbarRect))) {
+                        if (!m_pMainFrame->Graph().m_pMVRI
+                                || FAILED(m_pMainFrame->Graph().m_pMVRI->GetRect("seekbarRect", exclSeekbarRect))) {
                             exclSeekbarRect = clientRect;
                             exclSeekbarRect.top = 56;
                         }
@@ -642,7 +641,7 @@ void CMainFrameControls::UpdateToolbarsVisibility()
 #ifdef MPC_EXPERIMENTAL_NATIVE_SEEKBAR
             CRect window;
             m_pMainFrame->GetWindowRect(window);
-            if (!captured && !window.PtInRect(screenPoint) && m_pMainFrame->m_nTrackedMenuDepth == 0) {
+            if (!captured && !window.PtInRect(screenPoint) && m_pMainFrame->TrackedMenuDepth() == 0) {
                 // Reuse the native hider's existing checks/deadlines. Leaving
                 // the frame ends bottom-control visibility without a new timer.
                 mask.hide(bCanHideDockedPanels ? maskAll : DOCK_BOTTOM);
@@ -651,7 +650,7 @@ void CMainFrameControls::UpdateToolbarsVisibility()
             if (!captured && !hovered &&
                     ePolicy == CAppSettings::HideFullscreenControlsPolicy::SHOW_WHEN_CURSOR_MOVED &&
                     bOnWindow && !CMouse::PointEqualsImprecise(screenPoint, st.lastShowPoint) &&
-                    !m_pMainFrame->m_wndView.Dragging() && uTimeout > 0) {
+                    !m_pMainFrame->View().Dragging() && uTimeout > 0) {
                 // show when corresponding hide policy is used, not hovering, non-zero timeout, the cursor moved, and not dragging
                 mask.show(maskAll);
             }
@@ -859,7 +858,7 @@ void CMainFrameControls::UpdateToolbarsVisibility()
     }
 
 #ifdef MPC_EXPERIMENTAL_NATIVE_SEEKBAR
-    m_pMainFrame->m_wndToolBar.UpdateVolumeFlyout();
+    m_pMainFrame->ToolBar().UpdateVolumeFlyout();
 #endif
     st.bLastCanAutoHideToolbars = bCanAutoHide;
     st.bLastCanAutoHidePanels = bCanAutoHide && bCanHideDockedPanels;
@@ -867,7 +866,7 @@ void CMainFrameControls::UpdateToolbarsVisibility()
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
     // Decoration follows the native visibility decision, including unchanged
     // layouts. It has no cursor policy, hide deadline, timer or polling loop.
-    m_pMainFrame->m_wndView.UpdateNativeDecoration();
+    m_pMainFrame->View().UpdateNativeDecoration();
 #endif
 }
 
@@ -934,7 +933,7 @@ void CMainFrameControls::EnumPanelZones()
 
     for (const auto& pair : m_panels) {
 #ifdef MPC_EXPERIMENTAL_NATIVE_DECORATION
-        if (pair.first == Panel::PLAYLIST && m_pMainFrame->m_wndPlaylistBar.UsesNativePopup()) continue;
+        if (pair.first == Panel::PLAYLIST && m_pMainFrame->PlaylistBar().UsesNativePopup()) continue;
 #endif
         auto& pBar = pair.second;
         if (IsWindow(pBar->m_hWnd) && (pBar->IsAutohidden() || pBar->IsWindowVisible())) {
