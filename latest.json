@@ -1,26 +1,26 @@
 {
   "product": "MPC-HC-Fluent",
-  "version": "2.8.6.10038",
+  "version": "2.8.7.10049",
   "channel": "stable",
-  "source_commit": "908485693f1fc1da953bc9bb151b8a80377f2ed8",
-  "upstream_tag": "2.8.6",
-  "upstream_commit": "4d541be75f4b049b0b1f6cead5128c1c0a74de5a",
-  "exe_sha256": "2559fff7b1a42fd262bb13d179921cc9bd5fdbaa7bf0d2ed3c09b4b68222bc6e",
-  "source_url": "https://github.com/VitalSkib/mpc-hc/tree/908485693f1fc1da953bc9bb151b8a80377f2ed8",
-  "build_run": "49022323795",
-  "installer_name": "MPC-HC-Fluent-2.8.6.10038-x64-setup.exe",
-  "installer_sha256": "da965c923f11e4177e0156bdc5ab2c305b20212bb106f231bde1f3ffdada771f",
+  "source_commit": "a16c58903fdf74bec2a03bb0cde33e69816a8346",
+  "upstream_tag": "2.8.7",
+  "upstream_commit": "88b00c8de95cff5301820a863c723263001eb1fa",
+  "exe_sha256": "b0eb80c283562680195eb7d8e412e76d86c6429a3f2fe358ec44176ec5fa30dd",
+  "source_url": "https://github.com/VitalSkib/mpc-hc/tree/a16c58903fdf74bec2a03bb0cde33e69816a8346",
+  "build_run": "50237321987",
+  "installer_name": "MPC-HC-Fluent-2.8.7.10049-x64-setup.exe",
+  "installer_sha256": "ee7c83d6d71101b681bb8f45a01553fc42ce5ac004e1308b32a9eb7b52963c91",
   "dependencies": {
-    "inno_sha256": "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732",
-    "upstream_package": "https://github.com/clsid2/mpc-hc/releases/download/2.8.6/MPC-HC.2.8.6.x64.zip",
     "windows_app_runtime": "https://aka.ms/windowsappsdk/1.8/1.8.260921001/windowsappruntimeinstall-x64.exe",
+    "upstream_sha256": "4b4cc555caefa144e051f0f2a76bad4e54175c522354fcba62834536fc33dbcb",
+    "inno_sha256": "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732",
+    "upstream_source": "https://github.com/clsid2/mpc-hc/tree/88b00c8de95cff5301820a863c723263001eb1fa",
+    "windows_app_runtime_source": "https://github.com/microsoft/WindowsAppSDK/tree/v1.8.12",
     "inno_setup": "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe",
-    "upstream_source": "https://github.com/clsid2/mpc-hc/tree/4d541be75f4b049b0b1f6cead5128c1c0a74de5a",
     "windows_app_runtime_sha256": "7c092e85fc1e3e7cb2bd7d549aaab03caf924131f15d9b20b1855457a98205aa",
-    "upstream_sha256": "8a1e8d6904e47f6b4bc4b4e11f6abe031cf930298c6818f43b829435cd880fec",
-    "windows_app_runtime_source": "https://github.com/microsoft/WindowsAppSDK/tree/v1.8.12"
+    "upstream_package": "https://github.com/clsid2/mpc-hc/releases/download/2.8.7/MPC-HC.2.8.7.x64.zip"
   },
-  "release_url": "https://github.com/VitalSkib/mpc-hc/releases/tag/fluent-2.8.6.10038",
-  "archive_sha256": "a63d2577eb5fc4e410eca7130a7143b271a0b8a29a01eddf62cfc846d184b08e",
-  "installer_url": "https://github.com/VitalSkib/mpc-hc/releases/download/fluent-2.8.6.10038/MPC-HC-Fluent-2.8.6.10038-x64-setup.exe"
+  "release_url": "https://github.com/VitalSkib/mpc-hc/releases/tag/fluent-2.8.7.10049",
+  "archive_sha256": "b92a0f0896ced46f90ef32f355daadb3f8bc48faf21646042c4c7456e25ef5a8",
+  "installer_url": "https://github.com/VitalSkib/mpc-hc/releases/download/fluent-2.8.7.10049/MPC-HC-Fluent-2.8.7.10049-x64-setup.exe"
 }
