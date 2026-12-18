@@ -7,6 +7,11 @@ TAG = re.compile(r"v?\d+\.\d+\.\d+(?:\.\d+)?(?:-[A-Za-z0-9.-]+)?\Z")
 def git(*args):
     return subprocess.check_output(['git', *args], text=True).strip()
 
+def merge_upstream(upstream):
+    # Normalize CRLF/LF differences so source files shared with Windows builds
+    # do not appear to conflict solely because of line endings.
+    return git('merge', '--no-ff', '--no-edit', '-Xrenormalize', upstream)
+
 def select_release(releases, channel):
     return next((r for r in releases if not r.get('draft')
                  and bool(r.get('prerelease')) == (channel == 'beta')), None)
@@ -49,7 +54,7 @@ def main():
     branch = f'auto/{args.channel}-{os.environ["GITHUB_RUN_ID"]}-{os.environ["GITHUB_RUN_ATTEMPT"]}'
     git('switch', '-c', branch)
     try:
-        git('merge', '--no-ff', '--no-edit', upstream)
+        merge_upstream(upstream)
     except subprocess.CalledProcessError as error:
         conflicts = git('diff', '--name-only', '--diff-filter=U').splitlines()
         merge_output = (error.output or '').strip()

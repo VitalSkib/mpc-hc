@@ -96,6 +96,12 @@ class Releases(unittest.TestCase):
     def test_no_beta_is_not_stable(self):
         m = module('prepare_upstream')
         self.assertIsNone(m.select_release([{'draft':False,'prerelease':False}], 'beta'))
+    def test_upstream_merge_normalizes_line_endings(self):
+        m = module('prepare_upstream')
+        calls=[]
+        with patch.object(m, 'git', side_effect=lambda *args: calls.append(args) or ''):
+            m.merge_upstream('upstream-commit')
+        self.assertEqual(calls, [('merge','--no-ff','--no-edit','-Xrenormalize','upstream-commit')])
     def test_tags_are_refs_not_shell_or_paths(self):
         m = module('prepare_upstream')
         for value in ['2.8.4','2.8.4.17','v2.9.0-beta.1']:
